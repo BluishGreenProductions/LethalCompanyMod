@@ -479,6 +479,57 @@ internal static class TestingSaveSlotPatch
         }
 
         Plugin.Log?.LogInfo($"[TestingSlot] Spawned {spawned} random test scrap item(s) on the ship (total=${totalValue}).");
+
+        // Also spawn 1 safe two-handed scrap item to test Auto-Fill (3 + 1 2H).
+        var twoHandedCandidates = new List<Item>();
+        foreach (var item in sor.allItemsList.itemsList)
+        {
+            if (item == null || !item.isScrap || !item.twoHanded || item.spawnPrefab == null || item.minValue >= item.maxValue)
+                continue;
+
+            var prefab = item.spawnPrefab;
+            if (prefab.GetComponent<GrabbableObject>() == null || prefab.GetComponent<NetworkObject>() == null)
+                continue;
+
+            if (prefab.GetComponent("LungProp") != null || prefab.GetComponent("ShotgunItem") != null)
+                continue;
+
+            twoHandedCandidates.Add(item);
+        }
+
+        if (twoHandedCandidates.Count > 0)
+        {
+            var twoHItem = twoHandedCandidates[rng.Next(twoHandedCandidates.Count)];
+            Vector3 probe2H = new Vector3(rowCenter.x, rowCenter.y + 0.6f, rowCenter.z + 0.85f);
+            Vector3 spawn2H = new Vector3(probe2H.x, basePos.y + 0.15f, probe2H.z);
+            if (Physics.Raycast(probe2H, Vector3.down, out var hit2H, 4f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                spawn2H = hit2H.point + Vector3.up * Mathf.Max(0.15f, twoHItem.verticalOffset);
+            }
+
+            var go2H = UnityEngine.Object.Instantiate(
+                twoHItem.spawnPrefab,
+                spawn2H,
+                Quaternion.Euler(twoHItem.restingRotation),
+                sor.elevatorTransform);
+
+            var grabbable2H = go2H.GetComponent<GrabbableObject>();
+            var netObj2H = go2H.GetComponent<NetworkObject>();
+            if (grabbable2H != null && netObj2H != null)
+            {
+                int val2H = 80 + rng.Next(-5, 11);
+                grabbable2H.SetScrapValue(val2H);
+                grabbable2H.isInShipRoom = true;
+                grabbable2H.isInElevator = true;
+                grabbable2H.fallTime = 0f;
+                netObj2H.Spawn(false);
+                Plugin.Log?.LogInfo($"[TestingSlot] Test 2H scrap: {twoHItem.itemName} (${val2H}) at {spawn2H}");
+            }
+            else
+            {
+                UnityEngine.Object.Destroy(go2H);
+            }
+        }
     }
 
     [HarmonyPatch(typeof(GameNetworkManager), nameof(GameNetworkManager.Start))]

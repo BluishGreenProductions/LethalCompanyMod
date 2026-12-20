@@ -131,11 +131,13 @@ public static class SettingsSync
 
         _handlerRegistered = false;
         _serverCallbackSubscribed = false;
+        ShipStorageManager.Shutdown();
     }
 
     public static void ResetSessionState()
     {
         Shutdown();
+        ShipStorageManager.ResetSession();
         PurchasedToolTracker.Clear();
         LobbySettings.ResetToLocalConfig();
     }
