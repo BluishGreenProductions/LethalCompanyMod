@@ -10,8 +10,11 @@ namespace BGPTweaks.Patches;
 internal static class MenuStartupPatch
 {
     [HarmonyPostfix]
-    private static void Postfix()
+    private static void Postfix(MenuManager __instance)
     {
+        if (__instance.isInitScene)
+            return;
+
         Plugin.Log.LogInfo("Main menu loaded (MenuManager.Start).");
     }
 }

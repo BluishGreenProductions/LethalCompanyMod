@@ -32,6 +32,11 @@ public sealed class ModConfig
         public const bool EnableKeyAndToolSelling = true;
         public const int KeySellValue = 3;
         public const float ToolSellValueMultiplier = 0.5f;
+
+        public const bool SkipIntroSplash = true;
+        public const bool FastBootOnlineMode = true;
+        public const bool EnableTestingSaveSlot = true;
+        public const int SpawnTestScrapCount = 5;
     }
 
     private readonly ConfigFile _configFile;
@@ -54,6 +59,12 @@ public sealed class ModConfig
     public ConfigEntry<bool> EnableKeyAndToolSelling { get; }
     public ConfigEntry<int> KeySellValue { get; }
     public ConfigEntry<float> ToolSellValueMultiplier { get; }
+
+    // Dev section
+    public ConfigEntry<bool> SkipIntroSplash { get; }
+    public ConfigEntry<bool> FastBootOnlineMode { get; }
+    public ConfigEntry<bool> EnableTestingSaveSlot { get; }
+    public ConfigEntry<int> SpawnTestScrapCount { get; }
 
     public ModConfig(ConfigFile config)
     {
@@ -148,6 +159,30 @@ public sealed class ModConfig
             "ToolSellValueMultiplier",
             Defaults.ToolSellValueMultiplier,
             "Fraction of a tool's actual purchase price refunded when sold at the Company desk (e.g., 0.5 = half price, scaled by daily buying rate).");
+
+        SkipIntroSplash = config.Bind(
+            "Dev",
+            "SkipIntroSplash",
+            Defaults.SkipIntroSplash,
+            "Skip Unity splash, Online/LAN launch prompt, and boot-up/cold-open animatics to boot straight to the Main Menu.");
+
+        FastBootOnlineMode = config.Bind(
+            "Dev",
+            "FastBootOnlineMode",
+            Defaults.FastBootOnlineMode,
+            "When SkipIntroSplash is enabled, boot into Online mode (true) or LAN mode (false).");
+
+        EnableTestingSaveSlot = config.Bind(
+            "Dev",
+            "EnableTestingSaveSlot",
+            Defaults.EnableTestingSaveSlot,
+            "Adds a 4th 'Testing Only' save file slot on the Host screen that always starts a fresh game and never saves to disk.");
+
+        SpawnTestScrapCount = config.Bind(
+            "Dev",
+            "SpawnTestScrapCount",
+            Defaults.SpawnTestScrapCount,
+            "Number of random scrap items to spawn on the ship floor at the start of a 'Testing Only' session (0 to disable).");
     }
 
     /// <summary>

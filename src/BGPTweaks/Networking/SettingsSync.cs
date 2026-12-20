@@ -145,7 +145,7 @@ public static class SettingsSync
 internal static class SettingsSyncPatches
 {
     [HarmonyPatch(typeof(StartOfRound), nameof(StartOfRound.Start))]
-    [HarmonyPostfix]
+    [HarmonyPrefix]
     private static void OnStartOfRoundStart()
     {
         SettingsSync.InitializeForSession();

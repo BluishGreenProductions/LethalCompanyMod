@@ -1,9 +1,13 @@
+using System;
+using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
 using BepInEx;
 using BepInEx.Logging;
 using BGPTweaks.Configuration;
-using BGPTweaks.Networking;
 using BGPTweaks.State;
 using HarmonyLib;
+using UnityEngine.Rendering;
 
 namespace BGPTweaks;
 
@@ -27,6 +31,28 @@ public sealed class Plugin : BaseUnityPlugin
         Log = Logger;
 
         ModConfig = new ModConfig(Config);
+
+        if (ModConfig.SkipIntroSplash.Value)
+        {
+            TryStopSplashScreen();
+            Task.Run(() =>
+            {
+                try
+                {
+                    var sw = Stopwatch.StartNew();
+                    while (!SplashScreen.isFinished && sw.ElapsedMilliseconds < 5000)
+                    {
+                        TryStopSplashScreen();
+                        Thread.Sleep(5);
+                    }
+                }
+                catch
+                {
+                    // Ignore thread/splash state exceptions once the splash finishes.
+                }
+            });
+        }
+
         LobbySettings.ResetToLocalConfig();
 
         Presets = new PresetManager();
@@ -39,9 +65,19 @@ public sealed class Plugin : BaseUnityPlugin
         Log.LogInfo($"Local settings: {LobbySettings.Current.ToSummaryString()}");
     }
 
-    private void OnDestroy()
+    // Do not unpatch Harmony in OnDestroy(): when HideManagerGameObject is false (Thunderstore default),
+    // Lethal Company destroys BepInEx's Manager GameObject during initial scene load, which would
+    // remove all patches before MenuManager.Start or StartOfRound.Start ever run.
+
+    private static void TryStopSplashScreen()
     {
-        SettingsSync.Shutdown();
-        _harmony?.UnpatchSelf();
+        try
+        {
+            SplashScreen.Stop(SplashScreen.StopBehavior.StopImmediate);
+        }
+        catch
+        {
+            // Non-fatal if splash screen has already ended or cannot be stopped yet.
+        }
     }
 }

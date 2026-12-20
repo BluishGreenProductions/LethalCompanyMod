@@ -13,3 +13,4 @@ dist/
 *.userosscache
 *.sln.docstates
 Directory.Build.props.user
+test-captures/
