@@ -1,0 +1,16 @@
+<Project>
+  <!--
+    Copy this file to Directory.Build.props.user (gitignored) to configure local machine paths.
+    When DeployPluginsDir is set, every build automatically copies the mod DLL (and PDB) there.
+
+    Recommended: Create a dedicated "Dev" profile in Thunderstore Mod Manager so your normal
+    play profiles stay untouched, then point DeployPluginsDir to its plugins folder.
+  -->
+  <PropertyGroup>
+    <!-- Override if Lethal Company is installed in a different Steam library: -->
+    <!-- <GameDir>D:\SteamLibrary\steamapps\common\Lethal Company</GameDir> -->
+
+    <!-- Uncomment and adjust the profile name to auto-deploy on build: -->
+    <!-- <DeployPluginsDir>$(APPDATA)\Thunderstore Mod Manager\DataFolder\LethalCompany\profiles\Dev\BepInEx\plugins\BGPTweaks</DeployPluginsDir> -->
+  </PropertyGroup>
+</Project>

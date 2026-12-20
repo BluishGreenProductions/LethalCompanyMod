@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <!-- Default Steam install path; override in Directory.Build.props.user if different. -->
+    <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Lethal Company</GameDir>
+    <ManagedDir>$(GameDir)\Lethal Company_Data\Managed</ManagedDir>
+  </PropertyGroup>
+
+  <!-- Optional per-machine overrides (gitignored). See Directory.Build.props.user.example. -->
+  <Import Project="Directory.Build.props.user" Condition="Exists('Directory.Build.props.user')" />
+</Project>
