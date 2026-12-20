@@ -1,4 +1,5 @@
 using BepInEx.Configuration;
+using BGPTweaks.State;
 
 namespace BGPTweaks.Configuration;
 
@@ -9,6 +10,32 @@ namespace BGPTweaks.Configuration;
 /// </summary>
 public sealed class ModConfig
 {
+    /// <summary>
+    /// Single source of truth for vanilla/default values used by both config binding and Reset buttons.
+    /// </summary>
+    public static class Defaults
+    {
+        public const int StartingCredits = 60;
+        public const int StartingQuota = 130;
+        public const string StartingShipUpgrades = "";
+        public const bool LoseScrapOnWipe = true;
+        public const bool LoseEquipmentOnDeath = true;
+        public const float DeathPenaltyUnrecoveredPercent = 20f;
+        public const float DeathPenaltyRecoveredPercent = 8f;
+
+        public const bool ShowCenterDot = true;
+        public const bool ShowInventoryScrapValue = true;
+        public const bool ShowInventoryItemWeight = true;
+        public const bool AutoSwapLowestScrap = true;
+        public const bool ShowShipScrapByClock = true;
+
+        public const bool EnableKeyAndToolSelling = true;
+        public const int KeySellValue = 3;
+        public const float ToolSellValueMultiplier = 0.5f;
+    }
+
+    private readonly ConfigFile _configFile;
+
     // Difficulty section
     public ConfigEntry<int> StartingCredits { get; }
     public ConfigEntry<int> StartingQuota { get; }
@@ -21,6 +48,7 @@ public sealed class ModConfig
     // PlayerUI section
     public ConfigEntry<bool> ShowCenterDot { get; }
     public ConfigEntry<bool> ShowInventoryScrapValue { get; }
+    public ConfigEntry<bool> ShowInventoryItemWeight { get; }
     public ConfigEntry<bool> AutoSwapLowestScrap { get; }
     public ConfigEntry<bool> ShowShipScrapByClock { get; }
     public ConfigEntry<bool> EnableKeyAndToolSelling { get; }
@@ -29,88 +57,119 @@ public sealed class ModConfig
 
     public ModConfig(ConfigFile config)
     {
+        _configFile = config;
+
         StartingCredits = config.Bind(
             "Difficulty",
             "StartingCredits",
-            60,
+            Defaults.StartingCredits,
             "Credits available at the terminal when starting a new lobby/save.");
 
         StartingQuota = config.Bind(
             "Difficulty",
             "StartingQuota",
-            130,
+            Defaults.StartingQuota,
             "Profit quota required on the first cycle when starting a new lobby/save.");
 
         StartingShipUpgrades = config.Bind(
             "Difficulty",
             "StartingShipUpgrades",
-            string.Empty,
-            "Comma-separated list of ship unlockable names to grant when starting a new save (e.g., \"Teleporter,Loud horn\").");
+            Defaults.StartingShipUpgrades,
+            "Comma-separated list of functional ship upgrade names to grant when starting a new save (e.g., \"Teleporter,Loud horn\").");
 
         LoseScrapOnWipe = config.Bind(
             "Difficulty",
             "LoseScrapOnWipe",
-            true,
+            Defaults.LoseScrapOnWipe,
             "When true, all scrap on the ship is lost if all employees die (vanilla behavior).");
 
         LoseEquipmentOnDeath = config.Bind(
             "Difficulty",
             "LoseEquipmentOnDeath",
-            true,
+            Defaults.LoseEquipmentOnDeath,
             "When true, employees drop/lose their purchased equipment on death (vanilla behavior).");
 
         DeathPenaltyUnrecoveredPercent = config.Bind(
             "Difficulty",
             "DeathPenaltyUnrecoveredPercent",
-            20f,
+            Defaults.DeathPenaltyUnrecoveredPercent,
             "Percentage of group credits deducted per dead employee whose body is NOT recovered (0-100). Set to 0 to disable.");
 
         DeathPenaltyRecoveredPercent = config.Bind(
             "Difficulty",
             "DeathPenaltyRecoveredPercent",
-            8f,
+            Defaults.DeathPenaltyRecoveredPercent,
             "Percentage of group credits deducted per dead employee whose body IS recovered to the ship (0-100). Set to 0 to disable.");
 
         ShowCenterDot = config.Bind(
             "PlayerUI",
             "ShowCenterDot",
-            true,
+            Defaults.ShowCenterDot,
             "Display a small accessibility dot at the center of the screen during gameplay.");
 
         ShowInventoryScrapValue = config.Bind(
             "PlayerUI",
             "ShowInventoryScrapValue",
-            true,
-            "Display each held scrap item's credit value over its inventory slot container.");
+            Defaults.ShowInventoryScrapValue,
+            "Display each held scrap item's credit value over the bottom-right corner of its inventory slot container.");
+
+        ShowInventoryItemWeight = config.Bind(
+            "PlayerUI",
+            "ShowInventoryItemWeight",
+            Defaults.ShowInventoryItemWeight,
+            "Display each held item's weight (lb) over the top-left corner of its inventory slot container.");
 
         AutoSwapLowestScrap = config.Bind(
             "PlayerUI",
             "AutoSwapLowestScrap",
-            true,
-            "When inventory is full and picking up scrap, automatically swap it with the lowest-value held scrap item.");
+            Defaults.AutoSwapLowestScrap,
+            "When inventory is full and picking up higher-value scrap, automatically swap it with the lowest-value held scrap item.");
 
         ShowShipScrapByClock = config.Bind(
             "PlayerUI",
             "ShowShipScrapByClock",
-            true,
+            Defaults.ShowShipScrapByClock,
             "When inside the ship, display the total value of scrap on board to the right of the clock.");
 
         EnableKeyAndToolSelling = config.Bind(
             "PlayerUI",
             "EnableKeyAndToolSelling",
-            true,
+            Defaults.EnableKeyAndToolSelling,
             "Allow selling keys and purchased tools at the Company desk.");
 
         KeySellValue = config.Bind(
             "PlayerUI",
             "KeySellValue",
-            3,
-            "Credit value for keys when sold at the Company desk.");
+            Defaults.KeySellValue,
+            "Base credit value for keys when sold at the Company desk (scaled by daily buying rate).");
 
         ToolSellValueMultiplier = config.Bind(
             "PlayerUI",
             "ToolSellValueMultiplier",
-            0.5f,
-            "Fraction of a tool's purchase price refunded when sold at the Company desk (e.g., 0.5 = half price).");
+            Defaults.ToolSellValueMultiplier,
+            "Fraction of a tool's actual purchase price refunded when sold at the Company desk (e.g., 0.5 = half price, scaled by daily buying rate).");
+    }
+
+    /// <summary>
+    /// Persists host-configured gameplay/difficulty settings back to the BepInEx config file.
+    /// Does not modify client-local UI preferences.
+    /// </summary>
+    public void ApplyFromLobbySettings(LobbySettings settings)
+    {
+        var clean = settings.Clone();
+        clean.Sanitize();
+
+        StartingCredits.Value = clean.StartingCredits;
+        StartingQuota.Value = clean.StartingQuota;
+        StartingShipUpgrades.Value = string.Join(",", clean.StartingShipUpgrades);
+        LoseScrapOnWipe.Value = clean.LoseScrapOnWipe;
+        LoseEquipmentOnDeath.Value = clean.LoseEquipmentOnDeath;
+        DeathPenaltyUnrecoveredPercent.Value = clean.DeathPenaltyUnrecoveredPercent;
+        DeathPenaltyRecoveredPercent.Value = clean.DeathPenaltyRecoveredPercent;
+        EnableKeyAndToolSelling.Value = clean.EnableKeyAndToolSelling;
+        KeySellValue.Value = clean.KeySellValue;
+        ToolSellValueMultiplier.Value = clean.ToolSellValueMultiplier;
+
+        _configFile.Save();
     }
 }

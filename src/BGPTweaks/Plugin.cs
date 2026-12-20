@@ -1,7 +1,9 @@
 using BepInEx;
 using BepInEx.Logging;
-using HarmonyLib;
 using BGPTweaks.Configuration;
+using BGPTweaks.Networking;
+using BGPTweaks.State;
+using HarmonyLib;
 
 namespace BGPTweaks;
 
@@ -15,6 +17,7 @@ public sealed class Plugin : BaseUnityPlugin
     public static Plugin Instance { get; private set; } = null!;
     public static ManualLogSource Log { get; private set; } = null!;
     public static ModConfig ModConfig { get; private set; } = null!;
+    public static PresetManager Presets { get; private set; } = null!;
 
     private Harmony? _harmony;
 
@@ -24,15 +27,21 @@ public sealed class Plugin : BaseUnityPlugin
         Log = Logger;
 
         ModConfig = new ModConfig(Config);
+        LobbySettings.ResetToLocalConfig();
+
+        Presets = new PresetManager();
+        Presets.LoadFromDisk();
 
         _harmony = new Harmony(MyPluginInfo.PLUGIN_GUID);
         _harmony.PatchAll();
 
         Log.LogInfo($"{MyPluginInfo.PLUGIN_NAME} v{MyPluginInfo.PLUGIN_VERSION} ({MyPluginInfo.PLUGIN_GUID}) loaded.");
+        Log.LogInfo($"Local settings: {LobbySettings.Current.ToSummaryString()}");
     }
 
     private void OnDestroy()
     {
+        SettingsSync.Shutdown();
         _harmony?.UnpatchSelf();
     }
 }
