@@ -237,6 +237,7 @@ internal static class ShipLayoutPatch
                FileCabinetTrigger != null &&
                player.hoveringOverTrigger == FileCabinetTrigger &&
                !ShipStorageUI.IsOpen &&
+               !BunkSleepManager.IsLocalPlayerSleeping &&
                !player.inSpecialMenu &&
                !player.inTerminalMenu &&
                !player.isPlayerDead &&

@@ -19,8 +19,9 @@ internal static class HudInitPatch
         InventoryValueUI.Attach(__instance);
         ShipScrapHudUI.Attach(__instance);
         ShipStorageUI.Attach(__instance);
+        BunkSleepOverlayUI.Attach(__instance);
 
-        Plugin.Log?.LogInfo("[PlayerUI] Attached CenterDotUI, InventoryValueUI, ShipScrapHudUI, and ShipStorageUI.");
+        Plugin.Log?.LogInfo("[PlayerUI] Attached CenterDotUI, InventoryValueUI, ShipScrapHudUI, ShipStorageUI, and BunkSleepOverlayUI.");
     }
 
     [HarmonyPatch(typeof(HUDManager), nameof(HUDManager.SetClockVisible))]

@@ -1,4 +1,5 @@
 using BGPTweaks.Patches.PlayerUI;
+using BGPTweaks.State;
 using GameNetcodeStuff;
 using UnityEngine;
 using UnityEngine.UI;
@@ -112,6 +113,7 @@ public sealed class CenterDotUI : MonoBehaviour
             !player.inTerminalMenu &&
             !player.inSpecialMenu &&
             !player.inSpecialInteractAnimation &&
+            !BunkSleepManager.IsLocalPlayerSleeping &&
             (player.quickMenuManager == null || !player.quickMenuManager.isMenuOpen);
 
         if (!shouldShow)

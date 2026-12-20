@@ -132,12 +132,14 @@ public static class SettingsSync
         _handlerRegistered = false;
         _serverCallbackSubscribed = false;
         ShipStorageManager.Shutdown();
+        BunkSleepManager.Shutdown();
     }
 
     public static void ResetSessionState()
     {
         Shutdown();
         ShipStorageManager.ResetSession();
+        BunkSleepManager.ResetSession();
         PurchasedToolTracker.Clear();
         LobbySettings.ResetToLocalConfig();
     }
